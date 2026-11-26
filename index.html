@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17233a">
+<title>UREM · 全域需求探索</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17233a;--muted:#65748b;--accent:#315cba;--line:#dce3ec;--soft:#eaf0fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:var(--ink);color:#fff;padding:18px 16px 16px;position:sticky;top:0;z-index:3}header h1{margin:0;font-size:21px}header p{margin:4px 0 0;font-size:12px;color:#c5d2e4}
+main{max-width:850px;margin:auto;padding:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #182c4610}
+h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 6px;color:var(--muted)}label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}textarea{min-height:76px;resize:vertical}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--accent);color:white;font:inherit;font-weight:600;cursor:pointer}button.secondary{background:var(--soft);color:var(--ink)}button.danger{background:#fce8e8;color:#912b2b}button.small{padding:7px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item{border:1px solid var(--line);border-radius:12px;padding:11px;margin:9px 0}.item-title{font-weight:650}.pill{display:inline-block;background:var(--soft);color:#315cba;padding:3px 8px;border-radius:30px;font-size:12px;margin:3px 3px 3px 0}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mode-grid button{min-height:62px;text-align:left}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:4}nav button{flex:1;max-width:150px;background:transparent;color:var(--muted);padding:9px 4px;font-size:12px}nav button.active{background:var(--soft);color:var(--accent)}
+section.page{display:none}section.page.active{display:block}.note{font-size:12px;color:var(--muted)}.empty{color:var(--muted);text-align:center;padding:18px}.stat{font-size:22px;font-weight:700}
+@media(max-width:480px){main{padding:9px}.card{padding:13px}.grid{grid-template-columns:1fr}.mode-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>UREM · 全域需求探索</h1><p>Universal Requirement Exploration Model · v0.4</p></header>
+<main>
+<section class="page active" id="page-project">
+<div class="card"><h2>① 购买项目</h2>
+<label>项目名称 / 商品</label><input id="projectName" placeholder="例如：长期使用的笔记本电脑">
+<label>用途与购买背景</label><textarea id="projectContext" placeholder="为什么购买？现有设备/环境/使用方式……"></textarea>
+<div class="row"><div><label>预算范围</label><input id="budget" placeholder="例如：6000-10000元"></div><div><label>计划使用年限</label><input id="years" placeholder="例如：5-8年"></div></div>
+<label>当前阶段</label><select id="stage"><option>需求探索</option><option>需求收敛</option><option>商品比较</option><option>已购买 / 复盘</option></select>
+<button onclick="saveProject()">保存项目</button></div>
+<div class="card"><h2>② 初步需求扫描</h2><p class="note">先用简短语言记录，不追求一次想全。后续探索引擎会补漏。</p>
+<label>目前已想到的需求</label><textarea id="seed" placeholder="你已经知道自己需要什么……"></textarea><button onclick="addSeed()">添加到需求列表</button></div>
+<div class="card"><h2>探索进度</h2><div class="stat" id="progress">0 / 0</div><p class="note">这里统计已记录的需求。确认、待验证、排除状态可在需求清单调整。</p></div>
+</section>
+<section class="page" id="page-requirements">
+<div class="card"><h2>需求清单</h2><div class="row"><input id="reqSearch" placeholder="搜索需求" oninput="renderReq()"><select id="reqFilter" onchange="renderReq()"><option value="">全部状态</option><option>必需</option><option>重要</option><option>可选</option><option>潜在</option><option>待验证</option><option>排除</option></select></div>
+<div id="reqList"></div></div>
+<div class="card"><h2>添加需求</h2><label>需求描述</label><textarea id="newReq" placeholder="具体、可验证的需求"></textarea><div class="row"><div><label>优先级</label><select id="newPriority"><option>必需</option><option>重要</option><option>可选</option><option>潜在</option><option>待验证</option><option>排除</option></select></div><div><label>来源维度</label><select id="newDimension"><option>核心功能</option><option>边缘功能</option><option>性能</option><option>场景</option><option>频率与强度</option><option>协同系统</option><option>约束</option><option>生命周期</option><option>风险</option><option>未来需求</option><option>体验</option><option>其他</option></select></div></div><label>备注 / 验证方式</label><textarea id="newNote"></textarea><button onclick="addRequirement()">添加需求</button></div>
+</section>
+<section class="page" id="page-explore">
+<div class="card"><h2>③ 专项探索</h2><p class="note">选择探索模式，生成研究提示词。复制后可在 AI、搜索或其他研究工具中使用；将结果整理后录入需求。</p>
+<label>商品领域 / 探索主题</label><input id="exploreTopic" placeholder="商品名、领域或当前子问题">
+<div class="mode-grid">
+<button onclick="promptMode('能力地图扩展')">能力地图扩展</button><button onclick="promptMode('场景探索')">场景探索</button><button onclick="promptMode('隐性需求推导')">隐性需求推导</button><button onclick="promptMode('遗漏审计')">遗漏审计</button><button onclick="promptMode('需求冲突分析')">需求冲突分析</button><button onclick="promptMode('生命周期与未来模拟')">生命周期模拟</button></div>
+<label>研究提示词</label><textarea id="promptOut" style="min-height:230px"></textarea><div class="row"><button class="secondary" onclick="copyPrompt()">复制提示词</button><button class="secondary" onclick="saveResearch()">保存研究笔记</button></div>
+<label>研究笔记</label><textarea id="researchNotes" placeholder="粘贴研究结果、判断、来源或待验证点……"></textarea></div>
+<div class="card"><h2>④ 12维需求扫描</h2><p class="note">逐项检查；某项不适用也可标记为已检查。</p><div id="dimensionList"></div></div>
+</section>
+<section class="page" id="page-audit">
+<div class="card"><h2>⑤ 遗漏与收敛审计</h2>
+<p class="note">探索的终点不是“想不出更多”，而是新增探索已不太可能改变购买决策。</p>
+<div id="auditList"></div><label>审计结论</label><textarea id="auditConclusion" placeholder="哪些需求已经稳定？还有哪些未知会改变购买决策？"></textarea>
+<button onclick="saveAudit()">保存审计</button><button class="secondary" onclick="exportMarkdown()">导出需求规格书（Markdown）</button></div>
+<div class="card"><h2>反事实测试</h2><label>假设购买半年后发现买错了，最可能的原因是什么？</label><textarea id="failureTest"></textarea><label>是否存在替代商品类型 / 方案？</label><textarea id="alternatives"></textarea><label>尚未验证且可能改变决策的关键未知项</label><textarea id="unknowns"></textarea></div>
+</section>
+<section class="page" id="page-data">
+<div class="card"><h2>⑥ 数据管理</h2><p class="note">项目保存在当前浏览器本地。清除浏览器数据可能导致项目丢失，请定期导出备份。</p><div class="row"><button onclick="exportJSON()">导出项目备份 JSON</button><button class="secondary" onclick="document.getElementById('importFile').click()">导入备份 JSON</button><input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)"></div><button class="danger" onclick="clearData()">清空当前项目</button></div>
+<div class="card"><h2>探索方法说明</h2><p>UREM以固定探索流程为引擎、商品领域知识地图为外部扩展、用户需求为项目数据。它不声称绝对穷尽，而以降低遗漏和决策风险为目标。</p><ol><li>先构建领域能力地图，理解商品能做什么、边界与等级。</li><li>扫描多维需求和实际场景，记录需求与排除项。</li><li>从需求反向推导隐性关联、约束、配套和风险。</li><li>检查冲突、生命周期、未来变化及反例。</li><li>将关键未知验证后收敛，输出规格书，再进行商品选型。</li></ol></div>
+</section>
+</main>
+<nav><button class="active" onclick="nav('project',this)">项目</button><button onclick="nav('requirements',this)">需求</button><button onclick="nav('explore',this)">探索</button><button onclick="nav('audit',this)">审计</button><button onclick="nav('data',this)">数据</button></nav>
+<script>
+const KEY="UREM_v04_project";
+const dims=["核心功能","边缘功能","性能要求","使用场景","频率与强度","协同系统","约束与环境","生命周期","故障与风险","未来需求","主观体验","替代方案与边界"];
+const audits=["领域能力地图是否覆盖商品核心技术、功能、性能层级与限制？","日常、进阶、极端、低频、跨界及异常场景是否覆盖？","需求之间的依赖、配套、隐性关联是否推导？","约束是否检查：预算、空间、兼容、噪音、能耗、维护、学习成本？","生命周期是否覆盖购买、部署、学习、使用、维护、升级、淘汰？","是否做过反例测试：假设半年后买错，最可能是什么原因？","是否考虑替代商品类型或其他解决方案？","关键未知项是否验证，证据与来源是否记录？","是否分析需求冲突、权衡与优先级？","新增探索是否已不太可能改变商品类别、预算或选型？"];
+let data=load();
+function fresh(){return {project:{name:"",context:"",budget:"",years:"",stage:"需求探索"},requirements:[],dimensionChecks:{},auditChecks:{},notes:"",conclusion:"",failure:"",alternatives:"",unknowns:""}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){return fresh()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));renderProgress()}
+function nav(p,b){document.querySelectorAll("section.page").forEach(x=>x.classList.remove("active"));document.getElementById("page-"+p).classList.add("active");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active")}
+function saveProject(){data.project={name:projectName.value,context:projectContext.value,budget:budget.value,years:years.value,stage:stage.value};save();alert("项目已保存")}
+function addSeed(){let v=seed.value.trim();if(!v)return;v.split(/[\\n；;]/).filter(Boolean).forEach(s=>data.requirements.push({id:Date.now()+Math.random(),text:s.trim(),priority:"待验证",dimension:"初始想法",note:"",status:"未检查"}));seed.value="";save();renderReq()}
+function addRequirement(){let t=newReq.value.trim();if(!t)return;data.requirements.push({id:Date.now()+Math.random(),text:t,priority:newPriority.value,dimension:newDimension.value,note:newNote.value,status:"未检查"});newReq.value="";newNote.value="";save();renderReq()}
+function renderReq(){let q=reqSearch.value.toLowerCase(),f=reqFilter.value;reqList.innerHTML="";let list=data.requirements.filter(r=>(r.text.toLowerCase().includes(q)||r.dimension.toLowerCase().includes(q))&&(!f||r.priority===f));if(!list.length){reqList.innerHTML='<div class="empty">还没有匹配的需求</div>';return}list.forEach(r=>{let el=document.createElement("div");el.className="item";el.innerHTML=`<div class="item-title"></div><span class="pill"></span><span class="pill"></span><label>优先级</label><select><option>必需</option><option>重要</option><option>可选</option><option>潜在</option><option>待验证</option><option>排除</option></select><label>备注</label><textarea></textarea><div class="row"><button class="secondary small">保存</button><button class="danger small">删除</button></div>`;el.querySelector(".item-title").textContent=r.text;el.querySelectorAll(".pill")[0].textContent=r.dimension;el.querySelectorAll(".pill")[1].textContent=r.status||"未检查";let s=el.querySelector("select");s.value=r.priority;s.onchange=()=>{r.priority=s.value;save()};let ta=el.querySelector("textarea");ta.value=r.note||"";el.querySelector(".row button").onclick=()=>{r.note=ta.value;save()};el.querySelector(".danger").onclick=()=>{data.requirements=data.requirements.filter(x=>x.id!==r.id);save();renderReq()};reqList.appendChild(el)})}
+function renderProgress(){progress.textContent=data.requirements.length+" 条需求"}
+function renderDims(){dimensionList.innerHTML=dims.map(d=>`<label><input type="checkbox" style="width:auto;margin-right:8px" data-d="${d}">${d}</label>`).join("");dimensionList.querySelectorAll("input").forEach(x=>{x.checked=!!data.dimensionChecks[x.dataset.d];x.onchange=()=>{data.dimensionChecks[x.dataset.d]=x.checked;save()}})}
+function renderAudit(){auditList.innerHTML=audits.map((d,i)=>`<label><input type="checkbox" style="width:auto;margin-right:8px" data-a="${i}">${d}</label>`).join("");auditList.querySelectorAll("input").forEach(x=>{x.checked=!!data.auditChecks[x.dataset.a];x.onchange=()=>{data.auditChecks[x.dataset.a]=x.checked;save()}});auditConclusion.value=data.conclusion||"";failureTest.value=data.failure||"";alternatives.value=data.alternatives||"";unknowns.value=data.unknowns||""}
+function promptMode(mode){let topic=exploreTopic.value||data.project.name||"待明确商品";let prompts={"能力地图扩展":`请为「${topic}」构建可用于购买决策的领域能力地图。分层列出主要技术、功能、性能等级、能力边界、兼容性、扩展能力、专业术语和常见误区。区分事实、推测和需验证信息。尽可能覆盖完整，并提出地图缺口。`,"场景探索":`针对「${topic}」，从日常、进阶、极端、低频、跨界、创新、异常、未来等类别系统探索使用场景。每个场景描述任务、环境、频率、强度、失败成本，以及可能引出的需求。避免仅重复常见场景。`,"隐性需求推导":`基于「${topic}」以及我已知需求，进行需求关联推导。逐项反推隐性需求、配套设备、兼容条件、限制、学习成本、维护、隐私、安全、可靠性、升级与退出成本。标明推导链、假设和验证方法。`,"遗漏审计":`对「${topic}」的现有需求清单做遗漏审计。使用能力覆盖、场景覆盖、关联覆盖、约束、生命周期、反例、替代方案和关键未知项等视角。指出遗漏候选，不要擅自假设我一定需要；逐条说明可能影响购买决策的原因。`,"需求冲突分析":`针对「${topic}」的需求进行冲突和权衡分析。找出相互制约的需求组合，解释技术/成本/空间/噪音/能耗/易用性等 trade-off，建议优先级与决策规则，并列出需由我决定的冲突。`,"生命周期与未来模拟":`模拟「${topic}」从购买、安装、学习、日常使用、深化使用、需求变化、维护、升级、维修到淘汰/转售的生命周期。探索未来可能新增的需求、风险、成本、兼容性和可迁移性，并给出预防买错的检查项。`};promptOut.value=prompts[mode]+"\n\n请将结果组织为可录入需求清单的条目：需求描述、优先级建议、维度、依据、验证方法、未知项。";}
+function copyPrompt(){navigator.clipboard?.writeText(promptOut.value).then(()=>alert("提示词已复制")).catch(()=>alert("请手动复制文本"))}
+function saveResearch(){data.notes=researchNotes.value;save();alert("笔记已保存")}
+function saveAudit(){data.conclusion=auditConclusion.value;data.failure=failureTest.value;data.alternatives=alternatives.value;data.unknowns=unknowns.value;save();alert("审计已保存")}
+function md(){let p=data.project;return `# UREM 需求规格书\\n\\n## 项目\\n- 商品：${p.name}\\n- 背景：${p.context}\\n- 预算：${p.budget}\\n- 使用年限：${p.years}\\n- 阶段：${p.stage}\\n\\n## 需求清单\\n${data.requirements.map(r=>`- [${r.priority}] ${r.text}（${r.dimension}）${r.note?"\\n  - 备注："+r.note:""}`).join("\\n")}\\n\\n## 探索扫描\\n${dims.map(d=>`- [${data.dimensionChecks[d]?"x":" "}] ${d}`).join("\\n")}\\n\\n## 遗漏审计\\n${audits.map((a,i)=>`- [${data.auditChecks[i]?"x":" "}] ${a}`).join("\\n")}\\n\\n## 反事实测试\\n${data.failure}\\n\\n## 替代方案\\n${data.alternatives}\\n\\n## 未知项\\n${data.unknowns}\\n\\n## 审计结论\\n${data.conclusion}\\n\\n## 研究笔记\\n${data.notes}\\n` }
+function exportMarkdown(){download(md(),"UREM_需求规格书.md","text/markdown")}
+function exportJSON(){download(JSON.stringify(data,null,2),"UREM_项目备份.json","application/json")}
+function download(content,name,type){let a=document.createElement("a"),blob=new Blob([content],{type});a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function importJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save();renderAll();alert("备份导入成功")}catch(err){alert("文件格式无效")}};r.readAsText(f)}
+function clearData(){if(confirm("确定清空当前项目吗？建议先导出备份。")){data=fresh();save();renderAll()}}
+function renderAll(){projectName.value=data.project.name||"";projectContext.value=data.project.context||"";budget.value=data.project.budget||"";years.value=data.project.years||"";stage.value=data.project.stage||"需求探索";researchNotes.value=data.notes||"";renderReq();renderDims();renderAudit();renderProgress()}
+renderAll();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body></html>

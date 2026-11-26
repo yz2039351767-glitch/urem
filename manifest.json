@@ -1,0 +1,16 @@
+{
+  "name": "UREM 全域需求探索",
+  "short_name": "UREM",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#17233a",
+  "description": "长期持有商品的需求探索与遗漏审计",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
